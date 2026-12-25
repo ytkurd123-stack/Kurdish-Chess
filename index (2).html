@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kurdish Chess | شەترەنجی کوردی</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1f1610">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kurdish Chess">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    :root {
+      --bg-dark: #140f0c;
+      --bg-panel: rgba(31, 22, 16, 0.92);
+      --border-gold: rgba(212, 175, 55, 0.45);
+      --accent-gold: #e5b84b;
+      --accent-gold-hover: #f5cc66;
+      --text-light: #f6efe6;
+      --text-muted: #b8a898;
+      --danger: #e05252;
+      --success: #4caf50;
+      --sq-light: #e6cfa7;
+      --sq-dark: #8b5a2b;
+      --sq-select: rgba(229, 184, 75, 0.65);
+      --sq-move: rgba(76, 175, 80, 0.45);
+      --sq-check: rgba(224, 82, 82, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(255, 196, 84, 0.25), transparent 40%),
+        linear-gradient(180deg, #1b1322 0%, #3a2320 42%, #1d140f 100%);
+      color: var(--text-light);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 10px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 92vh;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .kilim-trim {
+      height: 8px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #8b261d 0px, #8b261d 12px,
+        #e5b84b 12px, #e5b84b 18px,
+        #1f4e3d 18px, #1f4e3d 30px,
+        #d4a373 30px, #d4a373 36px
+      );
+      opacity: 0.9;
+    }
+
+    .screen { display: none; flex-direction: column; flex: 1; padding: 18px; gap: 12px; }
+    .screen.active { display: flex; }
+
+    h1, h2, h3 { text-align: center; color: var(--accent-gold); letter-spacing: 0.5px; }
+    .subtitle { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: -6px; }
+
+    .card {
+      background: rgba(20, 15, 12, 0.72);
+      border: 1px solid rgba(229, 184, 75, 0.22);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label { font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(229, 184, 75, 0.3);
+      background: #140f0c;
+      color: var(--text-light);
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-gold); }
+
+    .btn {
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #e5b84b, #b88424); color: #1b120b; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.1); color: var(--text-light); border: 1px solid rgba(255, 255, 255, 0.15); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 10px; font-size: 0.82rem; border-radius: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .err { color: #ff7b7b; font-size: 0.85rem; min-height: 18px; }
+
+    /* Profile header */
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 15, 12, 0.78);
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(229, 184, 75, 0.25);
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #3a291d;
+      border: 2px solid var(--accent-gold);
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: var(--accent-gold);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Game board & clocks */
+    .player-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(20, 15, 12, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .clock {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.98rem;
+      min-width: 68px;
+      text-align: center;
+    }
+    .clock.active-turn { background: #ffffff; color: #140f0c; }
+    .clock.waiting-turn { background: #5a534e; color: #d8d2cc; }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 4px solid #4a2f18;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 8.2vw, 40px);
+      user-select: none;
+      cursor: pointer;
+    }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.selected { box-shadow: inset 0 0 0 4px var(--accent-gold); background-image: linear-gradient(var(--sq-select), var(--sq-select)); }
+    .sq.in-check { background-image: linear-gradient(var(--sq-check), var(--sq-check)); }
+    .sq.legal::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(20, 15, 12, 0.38);
+      position: absolute;
+    }
+    .sq.legal.has-piece::after {
+      width: 86%;
+      height: 86%;
+      background: transparent;
+      border: 4px solid rgba(20, 15, 12, 0.45);
+    }
+    .piece { line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+    .piece.white { color: #fffdf7; text-shadow: 0 0 2px #1a120b; }
+    .piece.black { color: #1b1512; text-shadow: 0 0 1px rgba(255, 255, 255, 0.25); }
+
+    .floating-emoji {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.6rem;
+      pointer-events: none;
+      animation: floatUp 1.4s ease-out forwards;
+      z-index: 20;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      100% { opacity: 0; transform: translate(-50%, -110px) scale(1.3); }
+    }
+
+    /* Chat */
+    .chat-box {
+      background: rgba(20, 15, 12, 0.85);
+      border: 1px solid rgba(229, 184, 75, 0.28);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-messages {
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.83rem;
+      padding: 4px;
+    }
+    .msg { padding: 5px 8px; border-radius: 8px; max-width: 85%; word-wrap: break-word; }
+    .msg.me { align-self: flex-end; background: #5e431a; color: #fff; }
+    .msg.opp { align-self: flex-start; background: #2d241e; color: #f6efe6; }
+    .msg small { display: block; font-size: 0.68rem; opacity: 0.7; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #231812;
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Eval bar & Review */
+    .eval-bar {
+      width: 100%;
+      height: 14px;
+      background: #1b1512;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .eval-fill {
+      height: 100%;
+      background: #f5efe6;
+      width: 50%;
+      transition: width 0.25s;
+    }
+    .move-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .move-chip {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #140f0c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .move-chip.active { border-color: var(--accent-gold); background: #3d2a15; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="kilim-trim"></div>
+
+    <!-- AUTH SCREEN -->
+    <section id="screen-auth" class="screen">
+      <div style="text-align:center; padding-top:8px;">
+        <div style="font-size:2.8rem;">☀️♟️</div>
+        <h1>Kurdish Chess</h1>
+        <p class="subtitle">شەترەنجی کوردی</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="tab-login" onclick="app.setAuthMode('login')">Log In</button>
+          <button class="btn btn-secondary btn-sm" id="tab-signup" onclick="app.setAuthMode('signup')">Sign Up</button>
+        </div>
+        <form id="auth-form" novalidate onsubmit="app.handleAuth(event)" style="display:flex; flex-direction:column; gap:10px;">
+          <label>Username (4–20 chars)
+            <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. HawramanKing">
+          </label>
+          <label>Password (4+ chars, upper & lowercase)
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="e.g. Kurd123">
+          </label>
+          <div id="auth-error" class="err"></div>
+          <button type="submit" class="btn btn-primary" id="auth-submit-btn">Log In</button>
+        </form>
+      </div>
+      <p style="text-align:center; font-size:0.78rem; color:var(--text-muted);">
+        Auto-login saves your account, ELO (starts at 100), stats &amp; PFP on this device.
+      </p>
+    </section>
+
+    <!-- MENU SCREEN -->
+    <section id="screen-menu" class="screen">
+      <div class="profile-bar">
+        <div class="avatar" id="menu-avatar">K</div>
+        <div style="flex:1;">
+          <div style="font-weight:700;" id="menu-username">Player</div>
+          <div style="font-size:0.82rem; color:var(--accent-gold);">ELO: <span id="menu-elo">100</span> • W:<span id="menu-w">0</span> L:<span id="menu-l">0</span> D:<span id="menu-d">0</span></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="app.showScreen('settings')">⚙️</button>
+      </div>
+
+      <div style="text-align:center; margin:4px 0;">
+        <h2>شەترەنجی کوردی</h2>
+        <p class="subtitle">Choose your match mode</p>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-primary" onclick="app.openSetup('bot')">🤖 Play vs Bot (12 Bots: 100–2500 ELO)</button>
+        <button class="btn btn-secondary" onclick="app.openSetup('local')">📱 1 Phone Pass &amp; Play</button>
+        <button class="btn btn-secondary" onclick="app.openSetup('global')">🌍 Play Global Match</button>
+        <button class="btn btn-secondary" onclick="app.openSetup('friend')">🤝 Play With Friends (Room Code)</button>
+      </div>
+
+      <div class="card">
+        <div style="font-size:0.85rem; color:var(--text-muted); text-align:center;">
+          💡 Install this app: <strong>Android</strong> Chrome → Install App • <strong>iPhone</strong> Safari → Share → Add to Home Screen
+        </div>
+      </div>
+    </section>
+
+    <!-- SETUP SCREEN -->
+    <section id="screen-setup" class="screen">
+      <div class="row" style="align-items:center;">
+        <button class="btn btn-secondary btn-sm" style="flex:0;" onclick="app.showScreen('menu')">← Back</button>
+        <h3 id="setup-title" style="flex:1;">Match Setup</h3>
+      </div>
+
+      <div class="card">
+        <label>Time Control
+          <select id="setup-time">
+            <option value="60">Bullet (1 min)</option>
+            <option value="180">Blitz (3 min)</option>
+            <option value="600" selected>Rapid (10 min)</option>
+            <option value="0">Unlimited</option>
+          </select>
+        </label>
+
+        <label id="setup-color-wrap">Color Preference
+          <select id="setup-color">
+            <option value="w">White</option>
+            <option value="random">Random</option>
+            <option value="b">Black</option>
+          </select>
+        </label>
+
+        <label id="setup-bot-wrap">Choose Bot
+          <select id="setup-bot"></select>
+        </label>
+
+        <label id="setup-room-wrap" style="display:none;">Room Code (Share with friend)
+          <input id="setup-room-code" type="text" placeholder="e.g. SLIMANI7">
+        </label>
+
+        <button class="btn btn-primary" onclick="app.startMatchFromSetup()">▶ Start Game</button>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="screen-game" class="screen">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <button class="btn btn-secondary btn-sm" style="flex:0;" onclick="app.leaveGame()">← Leave</button>
+        <div id="game-mode-badge" style="font-size:0.82rem; color:var(--accent-gold); text-align:center;">Match</div>
+        <button class="btn btn-secondary btn-sm" style="flex:0;" onclick="app.toggleSound()" id="game-sound-btn">🔊</button>
+      </div>
+
+      <div class="player-strip">
+        <div id="opp-label" style="font-weight:700; font-size:0.9rem;">Opponent</div>
+        <div class="clock waiting-turn" id="clock-top">10:00</div>
+      </div>
+
+      <div class="board-wrap" id="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
+
+      <div class="player-strip">
+        <div id="me-label" style="font-weight:700; font-size:0.9rem;">You</div>
+        <div class="clock active-turn" id="clock-bottom">10:00</div>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('👏')">👏</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('🔥')">🔥</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('😅')">😅</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('🤔')">🤔</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('⚡')">⚡</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.sendEmoji('🤝')">🤝</button>
+      </div>
+
+      <div class="chat-box" id="chat-box">
+        <div class="chat-messages" id="chat-messages"></div>
+        <form class="row" onsubmit="app.sendChat(event)" style="gap:6px;">
+          <input id="chat-input" type="text" maxlength="160" placeholder="Type a message..." style="padding:7px 9px; font-size:0.85rem;">
+          <button type="submit" class="btn btn-primary btn-sm" style="flex:0;">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen">
+      <div class="row" style="align-items:center;">
+        <button class="btn btn-secondary btn-sm" style="flex:0;" onclick="app.showScreen('menu')">← Back</button>
+        <h3 style="flex:1;">Settings &amp; Account</h3>
+      </div>
+
+      <div class="card">
+        <h3>Profile Picture</h3>
+        <input type="file" id="pfp-input" accept="image/*" onchange="app.uploadPFP(event)">
+      </div>
+
+      <div class="card">
+        <h3>Change Username (30-day cooldown)</h3>
+        <input id="new-username" type="text" placeholder="New username (4–20 chars)">
+        <button class="btn btn-secondary btn-sm" onclick="app.changeUsername()">Update Username</button>
+        <div id="settings-msg" class="err"></div>
+      </div>
+
+      <div class="card">
+        <h3>Preferences</h3>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" onclick="app.toggleSound()" id="set-sound-btn">Sound: ON</button>
+          <button class="btn btn-secondary btn-sm" onclick="app.toggleHints()" id="set-hints-btn">Hints: ON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Account</h3>
+        <button class="btn btn-danger" onclick="app.logout()">🚪 Log Out</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div class="modal-backdrop" id="modal-gameover">
+    <div class="modal">
+      <h2 id="go-title">Game Over</h2>
+      <p id="go-desc" style="text-align:center; color:var(--text-muted);"></p>
+      <div class="row">
+        <button class="btn btn-primary" onclick="app.openReview()">📊 Review Game</button>
+        <button class="btn btn-secondary" onclick="app.closeGameOverAndMenu()">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME REVIEW MODAL -->
+  <div class="modal-backdrop" id="modal-review">
+    <div class="modal">
+      <div class="row" style="align-items:center;">
+        <h3 style="flex:1; text-align:left;">📊 Game Review</h3>
+        <button class="btn btn-secondary btn-sm" style="flex:0;" onclick="app.closeReview()">✕</button>
+      </div>
+      <div id="review-accuracy" style="font-size:0.86rem; text-align:center; color:var(--accent-gold);"></div>
+      <div class="eval-bar"><div class="eval-fill" id="review-eval-fill"></div></div>
+      <div class="board-wrap" style="max-width:290px; margin:0 auto;">
+        <div class="board" id="review-board"></div>
+      </div>
+      <div id="review-move-badge" style="text-align:center; font-weight:700; min-height:22px;"></div>
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" onclick="app.reviewStep(0)">⏮</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.reviewStep(app.reviewIndex - 1)">◀</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.reviewStep(app.reviewIndex + 1)">▶</button>
+        <button class="btn btn-secondary btn-sm" onclick="app.reviewStep(app.history.length)">⏭</button>
+      </div>
+      <div class="move-list" id="review-move-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = "kurdish_chess_session";
+    const USERS_KEY = "kurdish_chess_users";
+    const PIECE_UNICODE = {
+      wp: "♙", wr: "♖", wn: "♘", wb: "♗", wq: "♕", wk: "♔",
+      bp: "♟", br: "♜", bn: "♞", bb: "♝", bq: "♛", bk: "♚"
+    };
+    const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    const BOTS = [
+      { name: "Roj (Beginner)", elo: 100 }, { name: "Dilan", elo: 300 },
+      { name: "Zana", elo: 500 }, { name: "Baran", elo: 700 },
+      { name: "Kawa", elo: 900 }, { name: "Narin", elo: 1100 },
+      { name: "Sherko", elo: 1300 }, { name: "Avesta", elo: 1500 },
+      { name: "Hawraman", elo: 1700 }, { name: "Sorani Master", elo: 1900 },
+      { name: "Peshmerga AI", elo: 2200 }, { name: "Kurdistan GM", elo: 2500 }
+    ];
+
+    const app = {
+      user: null,
+      authMode: "login",
+      soundOn: true,
+      hintsOn: true,
+      mode: "bot",
+      playerColor: "w",
+      turn: "w",
+      board: [],
+      selected: null,
+      legalMoves: [],
+      history: [],
+      reviewIndex: 0,
+      gameOver: false,
+      timerId: null,
+      timeWhite: 600,
+      timeBlack: 600,
+      unlimited: false,
+      botTimer: null,
+      audioCtx: null,
+      selectedBot: BOTS[0],
+
+      init() {
+        const botSel = document.getElementById("setup-bot");
+        botSel.innerHTML = BOTS.map((b, i) => `<option value="${i}">${b.name} (${b.elo} ELO)</option>`).join("");
+
+        document.addEventListener("click", (e) => {
+          if (e.target.closest("button")) this.playBtn();
+        });
+
+        // Synchronous auto-login restore before anything else
+        const sess = this.readJSON(SESSION_KEY);
+        const users = this.readJSON(USERS_KEY) || {};
+        if (sess && sess.username && users[sess.username]) {
+          this.user = users[sess.username];
+          this.soundOn = this.user.preferences?.sound !== false;
+          this.hintsOn = this.user.preferences?.hints !== false;
+          this.renderProfile();
+          this.showScreen("menu");
+        } else {
+          this.showScreen("auth");
+        }
+        this.updatePrefButtons();
+      },
+
+      readJSON(key) {
+        try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+      },
+      saveJSON(key, val) {
+        localStorage.setItem(key, JSON.stringify(val));
+      },
+      persistSession() {
+        if (!this.user) return;
+        this.user.preferences = { sound: this.soundOn, hints: this.hintsOn };
+        const users = this.readJSON(USERS_KEY) || {};
+        users[this.user.username] = this.user;
+        this.saveJSON(USERS_KEY, users);
+        this.saveJSON(SESSION_KEY, { username: this.user.username, preferences: this.user.preferences });
+      },
+
+      showScreen(name) {
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        document.getElementById("screen-" + name).classList.add("active");
+      },
+
+      // Web Audio sound effects
+      ensureAudio() {
+        if (!this.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.audioCtx = new AC();
+        }
+        if (this.audioCtx && this.audioCtx.state === "suspended") this.audioCtx.resume();
+      },
+      playBtn() {
+        if (!this.soundOn) return;
+        this.ensureAudio();
+        if (!this.audioCtx) return;
+        const o = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(620, this.audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(280, this.audioCtx.currentTime + 0.045);
+        g.gain.setValueAtTime(0.08, this.audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.05);
+        o.connect(g); g.connect(this.audioCtx.destination);
+        o.start(); o.stop(this.audioCtx.currentTime + 0.05);
+      },
+      playMove() {
+        if (!this.soundOn) return;
+        this.ensureAudio();
+        if (!this.audioCtx) return;
+        const t = this.audioCtx.currentTime;
+        const o = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(240, t);
+        o.frequency.exponentialRampToValueAtTime(95, t + 0.06);
+        g.gain.setValueAtTime(0.24, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        o.connect(g); g.connect(this.audioCtx.destination);
+        o.start(t); o.stop(t + 0.075);
+      },
+      playCapture() {
+        if (!this.soundOn) return;
+        this.ensureAudio();
+        if (!this.audioCtx) return;
+        const t = this.audioCtx.currentTime;
+        const o = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+        o.type = "square"; o.frequency.setValueAtTime(160, t);
+        o.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+        g.gain.setValueAtTime(0.28, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        o.connect(g); g.connect(this.audioCtx.destination);
+        o.start(t); o.stop(t + 0.125);
+      },
+
+      setAuthMode(m) {
+        this.authMode = m;
+        document.getElementById("tab-login").className = m === "login" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+        document.getElementById("tab-signup").className = m === "signup" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+        document.getElementById("auth-submit-btn").textContent = m === "login" ? "Log In" : "Create Account";
+        document.getElementById("auth-error").textContent = "";
+      },
+
+      handleAuth(e) {
+        e.preventDefault();
+        const u = document.getElementById("auth-username").value.trim();
+        const p = document.getElementById("auth-password").value;
+        const err = document.getElementById("auth-error");
+        err.textContent = "";
+
+        if (u.length < 4 || u.length > 20) return (err.textContent = "Error: Username must be 4–20 characters.");
+        if (p.length < 4 || !/[a-z]/.test(p) || !/[A-Z]/.test(p)) return (err.textContent = "Error: Password needs 4+ chars with upper & lowercase letters.");
+        if (u === p) return (err.textContent = "Error: Username and password cannot match.");
+
+        const users = this.readJSON(USERS_KEY) || {};
+        if (this.authMode === "signup") {
+          if (users[u]) return (err.textContent = "Error: Username already exists.");
+          this.user = { username: u, password: p, elo: 100, w: 0, l: 0, d: 0, pfp: null, lastRename: 0, preferences: { sound: true, hints: true } };
+        } else {
+          if (!users[u] || users[u].password !== p) return (err.textContent = "Error: Invalid username or password.");
+          this.user = users[u];
+        }
+        this.persistSession();
+        this.renderProfile();
+        this.showScreen("menu");
+      },
+
+      logout() {
+        localStorage.removeItem(SESSION_KEY);
+        this.user = null;
+        this.stopTimers();
+        document.getElementById("auth-password").value = "";
+        this.showScreen("auth");
+      },
+
+      renderProfile() {
+        if (!this.user) return;
+        document.getElementById("menu-username").textContent = this.user.username;
+        document.getElementById("menu-elo").textContent = this.user.elo;
+        document.getElementById("menu-w").textContent = this.user.w;
+        document.getElementById("menu-l").textContent = this.user.l;
+        document.getElementById("menu-d").textContent = this.user.d;
+        const av = document.getElementById("menu-avatar");
+        av.innerHTML = this.user.pfp ? `<img src="${this.user.pfp}" alt="PFP">` : this.user.username[0].toUpperCase();
+      },
+
+      uploadPFP(e) {
+        const file = e.target.files[0];
+        if (!file || !this.user) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = 96; c.height = 96;
+            c.getContext("2d").drawImage(img, 0, 0, 96, 96);
+            this.user.pfp = c.toDataURL("image/jpeg", 0.72);
+            this.persistSession();
+            this.renderProfile();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      },
+
+      changeUsername() {
+        const nu = document.getElementById("new-username").value.trim();
+        const msg = document.getElementById("settings-msg");
+        if (nu.length < 4 || nu.length > 20) return (msg.textContent = "Error: 4–20 characters required.");
+        const now = Date.now();
+        if (this.user.lastRename && now - this.user.lastRename < 30 * 86400000) {
+          return (msg.textContent = "Error: You can change your username once every 30 days.");
+        }
+        const users = this.readJSON(USERS_KEY) || {};
+        if (users[nu]) return (msg.textContent = "Error: Username already taken.");
+        delete users[this.user.username];
+        this.user.username = nu;
+        this.user.lastRename = now;
+        users[nu] = this.user;
+        this.saveJSON(USERS_KEY, users);
+        this.persistSession();
+        this.renderProfile();
+        msg.textContent = "Username updated!";
+      },
+
+      toggleSound() {
+        this.soundOn = !this.soundOn;
+        this.updatePrefButtons();
+        this.persistSession();
+      },
+      toggleHints() {
+        this.hintsOn = !this.hintsOn;
+        this.updatePrefButtons();
+        this.persistSession();
+        this.renderBoard();
+      },
+      updatePrefButtons() {
+        const sb = document.getElementById("set-sound-btn");
+        const hb = document.getElementById("set-hints-btn");
+        const gb = document.getElementById("game-sound-btn");
+        if (sb) sb.textContent = `Sound: ${this.soundOn ? "ON" : "OFF"}`;
+        if (hb) hb.textContent = `Hints: ${this.hintsOn ? "ON" : "OFF"}`;
+        if (gb) gb.textContent = this.soundOn ? "🔊" : "🔇";
+      },
+
+      openSetup(mode) {
+        this.mode = mode;
+        const titles = { bot: "Play vs Bot", local: "1 Phone Pass & Play", global: "Global Match", friend: "Play With Friends" };
+        document.getElementById("setup-title").textContent = titles[mode];
+        document.getElementById("setup-bot-wrap").style.display = mode === "bot" ? "flex" : "none";
+        document.getElementById("setup-room-wrap").style.display = mode === "friend" ? "flex" : "none";
+        document.getElementById("setup-color-wrap").style.display = mode === "global" ? "none" : "flex";
+        this.showScreen("setup");
+      },
+
+      startMatchFromSetup() {
+        const t = parseInt(document.getElementById("setup-time").value, 10);
+        this.unlimited = t === 0;
+        this.timeWhite = t;
+        this.timeBlack = t;
+        const pref = document.getElementById("setup-color").value;
+        this.playerColor = pref === "random" || this.mode === "global" ? (Math.random() < 0.5 ? "w" : "b") : pref;
+        this.selectedBot = BOTS[parseInt(document.getElementById("setup-bot").value, 10) || 0];
+
+        document.getElementById("game-mode-badge").textContent =
+          this.mode === "bot" ? `🤖 ${this.selectedBot.name}` :
+          this.mode === "local" ? "📱 Pass & Play" :
+          this.mode === "global" ? "🌍 Global Match" : `🤝 Room: ${document.getElementById("setup-room-code").value || "OPEN"}`;
+        document.getElementById("opp-label").textContent = this.mode === "bot" ? `${this.selectedBot.name} (${this.selectedBot.elo})` : "Opponent";
+        document.getElementById("me-label").textContent = `${this.user ? this.user.username : "You"} (${this.user ? this.user.elo : 100})`;
+        document.getElementById("chat-messages").innerHTML = "";
+        this.resetGame();
+        this.showScreen("game");
+      },
+
+      resetGame() {
+        this.stopTimers();
+        this.board = [
+          ["br","bn","bb","bq","bk","bb","bn","br"],
+          ["bp","bp","bp","bp","bp","bp","bp","bp"],
+          ["","","","","","","",""],
+          ["","","","","","","",""],
+          ["","","","","","","",""],
+          ["","","","","","","",""],
+          ["wp","wp","wp","wp","wp","wp","wp","wp"],
+          ["wr","wn","wb","wq","wk","wb","wn","wr"]
+        ];
+        this.turn = "w";
+        this.selected = null;
+        this.legalMoves = [];
+        this.history = [];
+        this.gameOver = false;
+        this.renderBoard();
+        this.updateClocks();
+        this.timerId = setInterval(() => this.tickClock(), 1000);
+        if (this.mode === "bot" && this.playerColor === "b") {
+          this.scheduleBotMove();
+        }
+      },
+
+      stopTimers() {
+        if (this.timerId) clearInterval(this.timerId);
+        if (this.botTimer) clearTimeout(this.botTimer);
+        this.timerId = null; this.botTimer = null;
+      },
+
+      leaveGame() {
+        this.stopTimers();
+        this.showScreen("menu");
+      },
+
+      tickClock() {
+        if (this.gameOver || this.unlimited) return;
+        if (this.turn === "w") this.timeWhite--;
+        else this.timeBlack--;
+        this.updateClocks();
+        if (this.timeWhite <= 0) this.finishGame("b", "Timeout — Black wins!");
+        else if (this.timeBlack <= 0) this.finishGame("w", "Timeout — White wins!");
+      },
+
+      fmtTime(s) {
+        if (this.unlimited) return "∞";
+        s = Math.max(0, s);
+        const m = Math.floor(s / 60), sec = s % 60;
+        return `${m}:${sec < 10 ? "0" : ""}${sec}`;
+      },
+
+      updateClocks() {
+        const top = document.getElementById("clock-top");
+        const bot = document.getElementById("clock-bottom");
+        top.textContent = this.fmtTime(this.timeBlack);
+        bot.textContent = this.fmtTime(this.timeWhite);
+        bot.className = "clock " + (this.turn === "w" ? "active-turn" : "waiting-turn");
+        top.className = "clock " + (this.turn === "b" ? "active-turn" : "waiting-turn");
+      },
+
+      cloneBoard(b) { return b.map(r => r.slice()); },
+
+      evalBoard(b) {
+        let score = 0;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = b[r][c];
+            if (!p) continue;
+            score += p[0] === "w" ? PIECE_VAL[p[1]] : -PIECE_VAL[p[1]];
+          }
+        }
+        return score;
+      },
+
+      findKing(b, color) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (b[r][c] === color + "k") return [r, c];
+          }
+        }
+        return null;
+      },
+
+      getPseudoMoves(b, r, c) {
+        const p = b[r][c];
+        if (!p) return [];
+        const color = p[0], type = p[1], moves = [];
+        const inB = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
+        const add = (nr, nc) => {
+          if (!inB(nr, nc)) return false;
+          const t = b[nr][nc];
+          if (!t) { moves.push([nr, nc]); return true; }
+          if (t[0] !== color) moves.push([nr, nc]);
+          return false;
+        };
+
+        if (type === "p") {
+          const dir = color === "w" ? -1 : 1;
+          const startRow = color === "w" ? 6 : 1;
+          if (inB(r + dir, c) && !b[r + dir][c]) {
+            moves.push([r + dir, c]);
+            if (r === startRow && !b[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
+          }
+          for (const dc of [-1, 1]) {
+            if (inB(r + dir, c + dc) && b[r + dir][c + dc] && b[r + dir][c + dc][0] !== color) {
+              moves.push([r + dir, c + dc]);
+            }
+          }
+        } else if (type === "n") {
+          for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
+        } else if (type === "k") {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
+        } else {
+          const dirs = [];
+          if (type === "b" || type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          if (type === "r" || type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          for (const [dr, dc] of dirs) {
+            let nr = r + dr, nc = c + dc;
+            while (add(nr, nc)) { nr += dr; nc += dc; }
+          }
+        }
+        return moves;
+      },
+
+      isKingInCheck(b, color) {
+        const k = this.findKing(b, color);
+        if (!k) return true;
+        const opp = color === "w" ? "b" : "w";
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (b[r][c] && b[r][c][0] === opp) {
+              const pm = this.getPseudoMoves(b, r, c);
+              if (pm.some(([mr, mc]) => mr === k[0] && mc === k[1])) return true;
+            }
+          }
+        }
+        return false;
+      },
+
+      getLegalMovesForSquare(b, r, c) {
+        const p = b[r][c];
+        if (!p) return [];
+        const color = p[0];
+        return this.getPseudoMoves(b, r, c).filter(([nr, nc]) => {
+          const nb = this.cloneBoard(b);
+          nb[nr][nc] = nb[r][c];
+          nb[r][c] = "";
+          return !this.isKingInCheck(nb, color);
+        });
+      },
+
+      getAllLegalMoves(b, color) {
+        const all = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (b[r][c] && b[r][c][0] === color) {
+              for (const [nr, nc] of this.getLegalMovesForSquare(b, r, c)) {
+                all.push({ from: [r, c], to: [nr, nc] });
+              }
+            }
+          }
+        }
+        return all;
+      },
+
+      renderBoard(targetId = "board", boardData = this.board, interactive = true) {
+        const el = document.getElementById(targetId);
+        el.innerHTML = "";
+        const inCheckColor = this.isKingInCheck(boardData, this.turn) ? this.turn : null;
+        const kPos = inCheckColor ? this.findKing(boardData, inCheckColor) : null;
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = document.createElement("div");
+            sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+            if (interactive && this.selected && this.selected[0] === r && this.selected[1] === c) sq.classList.add("selected");
+            if (interactive && this.hintsOn && this.legalMoves.some(([mr, mc]) => mr === r && mc === c)) {
+              sq.classList.add("legal");
+              if (boardData[r][c]) sq.classList.add("has-piece");
+            }
+            if (interactive && kPos && kPos[0] === r && kPos[1] === c) sq.classList.add("in-check");
+
+            const p = boardData[r][c];
+            if (p) {
+              const span = document.createElement("span");
+              span.className = "piece " + (p[0] === "w" ? "white" : "black");
+              span.textContent = PIECE_UNICODE[p];
+              sq.appendChild(span);
+            }
+            if (interactive) sq.onclick = () => this.onSquareClick(r, c);
+            el.appendChild(sq);
+          }
+        }
+      },
+
+      onSquareClick(r, c) {
+        if (this.gameOver) return;
+        if (this.mode === "bot" && this.turn !== this.playerColor) return;
+
+        const p = this.board[r][c];
+        if (this.selected && this.legalMoves.some(([mr, mc]) => mr === r && mc === c)) {
+          this.executeMove(this.selected[0], this.selected[1], r, c);
+          return;
+        }
+        if (p && p[0] === this.turn) {
+          this.selected = [r, c];
+          this.legalMoves = this.getLegalMovesForSquare(this.board, r, c);
+        } else {
+          this.selected = null;
+          this.legalMoves = [];
+        }
+        this.renderBoard();
+      },
+
+      executeMove(r1, c1, r2, c2) {
+        const piece = this.board[r1][c1];
+        const captured = this.board[r2][c2];
+        const evalBefore = this.evalBoard(this.board);
+
+        this.board[r2][c2] = piece;
+        this.board[r1][c1] = "";
+        if (piece[1] === "p" && (r2 === 0 || r2 === 7)) this.board[r2][c2] = piece[0] + "q";
+
+        // Single-shot distinct move/capture audio
+        if (captured) this.playCapture();
+        else this.playMove();
+
+        const evalAfter = this.evalBoard(this.board);
+        const files = "abcdefgh";
+        const san = `${files[c1]}${8 - r1}-${files[c2]}${8 - r2}`;
+        const delta = piece[0] === "w" ? evalAfter - evalBefore : evalBefore - evalAfter;
+        const badge = delta >= 3 ? "‼️ Brilliant" : delta >= 1 ? "⭐ Great" : delta >= 0 ? "✅ Best" : delta >= -1 ? "👍 Good" : delta >= -2 ? "⚠️ Inaccuracy" : "❓ Mistake";
+
+        this.history.push({
+          san,
+          color: piece[0],
+          eval: evalAfter,
+          badge,
+          snapshot: this.cloneBoard(this.board)
+        });
+
+        this.selected = null;
+        this.legalMoves = [];
+        this.turn = this.turn === "w" ? "b" : "w";
+        this.renderBoard();
+        this.updateClocks();
+
+        if (!this.checkGameEnd() && this.mode === "bot" && this.turn !== this.playerColor) {
+          this.scheduleBotMove();
+        }
+      },
+
+      checkGameEnd() {
+        const legal = this.getAllLegalMoves(this.board, this.turn);
+        if (legal.length > 0) return false;
+        if (this.isKingInCheck(this.board, this.turn)) {
+          const winner = this.turn === "w" ? "b" : "w";
+          this.finishGame(winner, `Checkmate! ${winner === "w" ? "White" : "Black"} wins.`);
+        } else {
+          this.finishGame("draw", "Stalemate! It's a draw.");
+        }
+        return true;
+      },
+
+      scheduleBotMove() {
+        const delay = Math.min(900, 260 + Math.floor(this.selectedBot.elo / 4));
+        this.botTimer = setTimeout(() => {
+          if (this.gameOver) return;
+          const moves = this.getAllLegalMoves(this.board, this.turn);
+          if (!moves.length) { this.checkGameEnd(); return; }
+          let chosen = moves[Math.floor(Math.random() * moves.length)];
+          if (this.selectedBot.elo >= 700) {
+            moves.sort((a, b) => {
+              const ca = this.board[a.to[0]][a.to[1]] ? PIECE_VAL[this.board[a.to[0]][a.to[1]][1]] : 0;
+              const cb = this.board[b.to[0]][b.to[1]] ? PIECE_VAL[this.board[b.to[0]][b.to[1]][1]] : 0;
+              return cb - ca;
+            });
+            chosen = moves[0];
+          }
+          this.executeMove(chosen.from[0], chosen.from[1], chosen.to[0], chosen.to[1]);
+        }, delay);
+      },
+
+      finishGame(winner, text) {
+        this.gameOver = true;
+        this.stopTimers();
+        document.getElementById("go-title").textContent = winner === "draw" ? "Draw" : (winner === this.playerColor ? "🏆 Victory!" : "Game Over");
+        document.getElementById("go-desc").textContent = text;
+        if (this.user && (this.mode === "global" || this.mode === "friend")) {
+          if (winner === this.playerColor) { this.user.w++; this.user.elo += 16; }
+          else if (winner === "draw") { this.user.d++; }
+          else { this.user.l++; this.user.elo = Math.max(100, this.user.elo - 12); }
+          this.persistSession();
+          this.renderProfile();
+        }
+        document.getElementById("modal-gameover").classList.add("open");
+      },
+
+      closeGameOverAndMenu() {
+        document.getElementById("modal-gameover").classList.remove("open");
+        this.showScreen("menu");
+      },
+
+      openReview() {
+        document.getElementById("modal-gameover").classList.remove("open");
+        document.getElementById("modal-review").classList.add("open");
+        const list = document.getElementById("review-move-list");
+        list.innerHTML = this.history.map((m, i) => `<div class="move-chip" id="rm-${i}" onclick="app.reviewStep(${i + 1})">${i + 1}. ${m.san}</div>`).join("");
+        const wGood = this.history.filter(m => m.color === "w" && !m.badge.includes("Inaccuracy") && !m.badge.includes("Mistake")).length;
+        const wTot = Math.max(1, this.history.filter(m => m.color === "w").length);
+        const bGood = this.history.filter(m => m.color === "b" && !m.badge.includes("Inaccuracy") && !m.badge.includes("Mistake")).length;
+        const bTot = Math.max(1, this.history.filter(m => m.color === "b").length);
+        document.getElementById("review-accuracy").textContent = `White Accuracy: ${Math.round((wGood / wTot) * 100)}% • Black Accuracy: ${Math.round((bGood / bTot) * 100)}%`;
+        this.reviewStep(this.history.length);
+      },
+
+      reviewStep(idx) {
+        idx = Math.max(0, Math.min(this.history.length, idx));
+        this.reviewIndex = idx;
+        const b = idx === 0
+          ? [["br","bn","bb","bq","bk","bb","bn","br"],["bp","bp","bp","bp","bp","bp","bp","bp"],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["wp","wp","wp","wp","wp","wp","wp","wp"],["wr","wn","wb","wq","wk","wb","wn","wr"]]
+          : this.history[idx - 1].snapshot;
+        this.renderBoard("review-board", b, false);
+        const evalVal = idx === 0 ? 0 : this.history[idx - 1].eval;
+        const pct = Math.max(5, Math.min(95, 50 + evalVal * 5));
+        document.getElementById("review-eval-fill").style.width = pct + "%";
+        document.getElementById("review-move-badge").textContent = idx === 0 ? "Starting Position" : `${this.history[idx - 1].san} — ${this.history[idx - 1].badge}`;
+        document.querySelectorAll(".move-chip").forEach(el => el.classList.remove("active"));
+        if (idx > 0) {
+          const active = document.getElementById("rm-" + (idx - 1));
+          if (active) active.classList.add("active");
+        }
+      },
+
+      closeReview() {
+        document.getElementById("modal-review").classList.remove("open");
+      },
+
+      sendEmoji(emoji) {
+        const el = document.createElement("div");
+        el.className = "floating-emoji";
+        el.textContent = emoji;
+        document.getElementById("board-wrap").appendChild(el);
+        setTimeout(() => el.remove(), 1450);
+      },
+
+      sendChat(e) {
+        e.preventDefault();
+        const inp = document.getElementById("chat-input");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        const box = document.getElementById("chat-messages");
+        const div = document.createElement("div");
+        div.className = "msg me";
+        const name = this.user ? this.user.username : "You";
+        div.innerHTML = `${txt.replace(/</g, "&lt;")}<small>${name} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        inp.value = "";
+      }
+    };
+
+    window.app = app;
+    window.addEventListener("DOMContentLoaded", () => app.init());
+  </script>
+</body>
+</html>
