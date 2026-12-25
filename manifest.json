@@ -1,0 +1,23 @@
+{
+  "name": "Kurdish Chess",
+  "short_name": "Kurdish Chess",
+  "description": "شەترەنجی کوردی - Online Multiplayer, Bots, and Game Review",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1f1610",
+  "theme_color": "#1f1610",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "kurdish-chess.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "kurdish-chess.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+
